@@ -35,13 +35,13 @@ export interface Question {
   // null이면 공통 질문 (전공 상관없음)
   major: Major | null;
   category: InterviewCategory;
-  // ★ 이 질문이 들어 있는 그룹 번호 (예전 질문은 "기본" 그룹)
+  // 이 질문이 들어 있는 그룹 번호 (예전 질문은 "기본" 그룹)
   groupId?: number | null;
   // 만든 시각. "2026-10-27T06:54:42.562Z" 모양
   createdAt: string;
 }
 
-// ★ 질문 그룹 하나 (예: "기본", "React")
+// 질문 그룹 하나 (예: "기본", "React")
 export interface InterviewGroup {
   id: number;
   name: string;
@@ -78,7 +78,7 @@ export const getQuestions = async (filter?: { major?: Major; category?: Intervie
   return data;
 };
 
-// ★ 질문 등록 — POST /interviews/groups/{groupId}/questions
+// 질문 등록 — POST /interviews/groups/{groupId}/questions
 // (예전 POST /interviews/questions 에서 주소가 바뀌었다. 같은 내용이 이미 있으면 409 에러)
 export const createQuestion = async (groupId: number, body: QuestionCreateRequest) => {
   const { data } = await api.post<Question>(`/interviews/groups/${groupId}/questions`, body);
@@ -115,7 +115,7 @@ export const createAnswer = async (questionId: number, content: string) => {
 };
 
 // ─────────────────────────────────────────────
-// ★ 4) 질문 그룹
+// 4) 질문 그룹
 // ─────────────────────────────────────────────
 
 // 서버가 그룹 번호를 id로 줄지 groupId로 줄지 몰라서 둘 다 받아 둔다
@@ -147,4 +147,22 @@ export const deleteGroup = async (groupId: number) => {
 export const getGroupQuestions = async (groupId: number) => {
   const { data } = await api.get<Question[]>(`/interviews/groups/${groupId}/questions`);
   return data;
+};
+
+// ─────────────────────────────────────────────
+// ★ 5) 내 답변 수정 · 삭제
+// ─────────────────────────────────────────────
+
+// ★ 답변 삭제 API가 서버에 있는지 (Swagger에 DELETE .../answers/{answerId}가 생기면 true로 바꾸기)
+// false면 화면에 "답변 삭제" 버튼이 안 보인다
+export const ANSWER_DELETE_SUPPORTED = false;
+
+// ★ 답변 수정 — PATCH /interviews/questions/{questionId}/answers/{answerId} { content } (작성자만)
+export const updateAnswer = async (questionId: number, answerId: number, content: string) => {
+  await api.patch(`/interviews/questions/${questionId}/answers/${answerId}`, { content });
+};
+
+// ★ 답변 삭제 — DELETE /interviews/questions/{questionId}/answers/{answerId} (작성자만)
+export const deleteAnswer = async (questionId: number, answerId: number) => {
+  await api.delete(`/interviews/questions/${questionId}/answers/${answerId}`);
 };

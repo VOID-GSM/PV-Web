@@ -5,13 +5,16 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createAnswer,
-  // ★ 그룹 만들기·지우기·이름 바꾸기·목록
+  // 그룹 만들기·지우기·이름 바꾸기·목록
   createGroup,
   createQuestion,
+  // ★ 답변 수정·삭제
+  deleteAnswer,
   deleteGroup,
   getAnswers,
   getGroups,
   getQuestions,
+  updateAnswer,
   updateGroup,
   type Answer,
   type InterviewCategory,
@@ -30,7 +33,7 @@ export const interviewKeys = {
     ["interviews", "questions", major, category] as const,
   // 특정 질문의 답변 목록
   answers: (questionId: number) => ["interviews", "answers", questionId] as const,
-  // ★ 그룹 목록
+  // 그룹 목록
   groups: ["interviews", "groups"] as const,
 };
 
@@ -73,7 +76,7 @@ export function useAllAnswers(questionIds: number[]) {
 }
 
 // ─────────────────────────────────────────────
-// ★ 질문 등록 (이제 어느 그룹에 넣을지 같이 보낸다)
+// 질문 등록 (어느 그룹에 넣을지 같이 보낸다)
 // ─────────────────────────────────────────────
 export function useCreateQuestion() {
   const queryClient = useQueryClient();
@@ -100,8 +103,30 @@ export function useCreateAnswer() {
   });
 }
 
+// ★ 답변 수정 → 그 질문의 답변 목록만 다시 불러온다
+export function useUpdateAnswer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ questionId, answerId, content }: { questionId: number; answerId: number; content: string }) =>
+      updateAnswer(questionId, answerId, content),
+    onSuccess: (_data, variables) =>
+      queryClient.invalidateQueries({ queryKey: interviewKeys.answers(variables.questionId) }),
+  });
+}
+
+// ★ 답변 삭제 → 그 질문의 답변 목록만 다시 불러온다
+export function useDeleteAnswer() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ questionId, answerId }: { questionId: number; answerId: number }) =>
+      deleteAnswer(questionId, answerId),
+    onSuccess: (_data, variables) =>
+      queryClient.invalidateQueries({ queryKey: interviewKeys.answers(variables.questionId) }),
+  });
+}
+
 // ─────────────────────────────────────────────
-// ★ 질문 그룹
+// 질문 그룹
 // ─────────────────────────────────────────────
 
 // 그룹 목록

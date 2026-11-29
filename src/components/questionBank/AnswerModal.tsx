@@ -5,21 +5,33 @@ import {
   type Answer,
   type Question,
 } from "../../constants/questionBank";
+// ☆ 브라우저 기본 확인 창 대신 공통 확인 창
+import ConfirmModal from "../common/ConfirmModal";
 import alertIcon from "../../assets/icons/alert.svg";
 import chevronDownIcon from "../../assets/icons/chevron-down.svg";
 
 type AnswerModalProps = {
   question: Question;
   answers: Answer[];
-  // ★ 내 이름 (가짜 ME "동키" 대신 서버의 진짜 이름. 못 불러왔으면 "")
+  // 내 이름 (가짜 ME "동키" 대신 서버의 진짜 이름. 못 불러왔으면 "")
   myName: string;
   onSave: (content: string, alsoArchive: boolean) => void;
   onDelete: () => void;
   onClose: () => void;
+  // ☆ 삭제 버튼을 보여줄지 (서버에 삭제 API가 있을 때만)
+  canDelete: boolean;
 };
 
-export default function AnswerModal({ question, answers, myName, onSave, onDelete, onClose }: AnswerModalProps) {
-  // ★ 내 답변인지: 이름이 비어 있으면(아직 못 불러옴) 아무것도 내 것으로 보지 않는다
+export default function AnswerModal({
+  question,
+  answers,
+  myName,
+  onSave,
+  onDelete,
+  onClose,
+  canDelete,
+}: AnswerModalProps) {
+  // 내 답변인지: 이름이 비어 있으면(아직 못 불러옴) 아무것도 내 것으로 보지 않는다
   const isMineAnswer = (a: Answer) => myName !== "" && a.author === myName;
 
   const myAnswer = answers.find(isMineAnswer);
@@ -30,21 +42,18 @@ export default function AnswerModal({ question, answers, myName, onSave, onDelet
   const [alsoArchive, setAlsoArchive] = useState(false);
   // 펼쳐 본 다른 팀원 답변 번호들
   const [openIds, setOpenIds] = useState<number[]>([]);
+  // ☆ 삭제 확인 창이 열려 있는지
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   const toggleOpen = (id: number) => {
     setOpenIds(openIds.includes(id) ? openIds.filter((x) => x !== id) : [...openIds, id]);
   };
 
-  const canSave = content.trim() !== "";
+  // ☆ 수정일 때는 내용이 바뀌어야 저장할 수 있다
+  const canSave = content.trim() !== "" && (!isEdit || content.trim() !== myAnswer?.content);
 
   const handleSave = () => {
     onSave(content.trim(), alsoArchive);
-    onClose();
-  };
-
-  const handleDelete = () => {
-    if (!window.confirm("내 답변을 삭제할까요?")) return;
-    onDelete();
     onClose();
   };
 
@@ -59,7 +68,7 @@ export default function AnswerModal({ question, answers, myName, onSave, onDelet
             <h2 className="text-lg font-bold">{isEdit ? "답변 수정" : "답변 작성"}</h2>
             <p className="mt-1 text-xs text-neutral-400">저장하면 질문 페이지의 답변 모음집에 바로 반영됩니다</p>
           </div>
-          <button onClick={onClose} className="text-xl text-neutral-400">
+          <button type="button" onClick={onClose} className="text-xl text-neutral-400">
             ×
           </button>
         </div>
@@ -125,7 +134,11 @@ export default function AnswerModal({ question, answers, myName, onSave, onDelet
                   const isOpen = openIds.includes(a.id);
                   return (
                     <li key={a.id} className="rounded bg-neutral-50 px-3 py-2">
-                      <button onClick={() => toggleOpen(a.id)} className="flex w-full items-start gap-2 text-left">
+                      <button
+                        type="button"
+                        onClick={() => toggleOpen(a.id)}
+                        className="flex w-full items-start gap-2 text-left"
+                      >
                         <span className="min-w-0 flex-1">
                           <span className="block text-[11px] text-neutral-400">
                             {a.author} · {a.generation}
@@ -162,21 +175,44 @@ export default function AnswerModal({ question, answers, myName, onSave, onDelet
         <div className="flex flex-wrap items-center justify-between gap-3 border-t px-6 py-4">
           <p className="text-[11px] text-neutral-400">수정 기록이 남고, 피드백을 받은 답변은 알림이 갑니다</p>
           <div className="flex shrink-0 gap-2">
-            {isEdit && (
-              <button onClick={handleDelete} className="rounded bg-red-600 px-4 py-2 text-sm font-semibold text-white">
+            {/* ☆ 내 답변이 있고, 서버에 삭제 API가 있을 때만 */}
+            {isEdit && canDelete && (
+              <button
+                type="button"
+                onClick={() => setIsDeleteOpen(true)}
+                className="rounded bg-red-600 px-4 py-2 text-sm font-semibold text-white"
+              >
                 답변 삭제
               </button>
             )}
             <button
+              type="button"
               onClick={handleSave}
               disabled={!canSave}
               className="rounded bg-black px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"
             >
-              저장하기
+              {/* ☆ 수정이면 "수정하기" */}
+              {isEdit ? "수정하기" : "저장하기"}
             </button>
           </div>
         </div>
       </div>
+
+      {/* ☆ 삭제 확인 창 */}
+      {isDeleteOpen && (
+        <ConfirmModal
+          title="내 답변을 삭제할까요?"
+          message="삭제하면 되돌릴 수 없습니다."
+          confirmLabel="삭제"
+          danger
+          onConfirm={() => {
+            setIsDeleteOpen(false);
+            onDelete();
+            onClose();
+          }}
+          onCancel={() => setIsDeleteOpen(false)}
+        />
+      )}
     </div>
   );
 }
