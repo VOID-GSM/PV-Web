@@ -93,7 +93,7 @@ export const Header: React.FC<HeaderProps> = ({
   const closeToast = useCallback(() => setToast(null), []);
 
   // ☆ 새로 만들기 메뉴를 닫고 그 기능 화면으로 이동
-  // state: 이동한 화면에 "바로 작성 창을 열어줘"라고 알려주는 쪽지 (과제 출제에서 사용)
+  // state: 이동한 화면에 "바로 작성 창을 열어줘"라고 알려주는 쪽지
   const goTo = (path: string, state?: Record<string, unknown>) => {
     setIsCreateOpen(false);
     navigate(path, state ? { state } : undefined);
@@ -516,10 +516,10 @@ export const Header: React.FC<HeaderProps> = ({
                       <span>정리글 작성</span>
                     </button>
 
-                    {/* ☆ 업무일지 쓰기: 업무일지 화면 (오른쪽 "오늘의 일지 쓰기") */}
+                    {/* ☆ 업무일지 쓰기: 업무일지 화면으로 가면서 작성 창이 바로 열린다 */}
                     <button
                       type="button"
-                                            onClick={() => goTo("/worklog", { openWrite: true })}
+                      onClick={() => goTo("/worklog", { openWrite: true })}
                       className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 font-semibold text-gray-800 transition hover:bg-gray-100"
                     >
                       <img
@@ -568,7 +568,7 @@ export const Header: React.FC<HeaderProps> = ({
         }}
       />
 
-      {/* 친구 코드: 알림을 누르면 뜨는 공지 상세 창 */}
+      {/* 알림을 누르면 뜨는 공지 상세 창 */}
       {(selectedNotice || noticePreview || isLoadingSelectedNotice || selectedNoticeError) && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4 font-pretendard" role="dialog" aria-modal="true" aria-label="공지 상세">
           <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
