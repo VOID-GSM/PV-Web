@@ -24,6 +24,9 @@ import {
 import {
   useAllAnswers,
   useCreateAnswer,
+    // ☆ 답변 수정·삭제
+  useDeleteAnswer,
+  useUpdateAnswer,
   // ☆ 그룹 만들기·이름 바꾸기·지우기
   useCreateGroup,
   useCreateQuestion,
@@ -42,6 +45,8 @@ import {
   type Answer as ServerAnswer,
   type Question as ServerQuestion,
 } from "../apis/interviews";
+// ☆ 답변 삭제 API가 있는지 (스위치)
+import { ANSWER_DELETE_SUPPORTED } from "../apis/interviews";
 import { getErrorMessage } from "../apis/client";
 import { tokenStorage } from "../apis/tokenStorage";
 
@@ -163,9 +168,6 @@ export default function QuestionBankPage() {
     })
   );
 
-  // 이 질문에 내가 이미 답했는지
-  const hasMyAnswer = (questionId: number) =>
-    allAnswers.some((a) => a.questionId === questionId && myAnswerIds.has(a.id));
 
   // "전체"나 빈 값이면 필터 안 함
   const majorFilter = major === "" || major === "전체" ? "" : major;
@@ -263,28 +265,39 @@ export default function QuestionBankPage() {
     setIsAddModalOpen(true);
   };
 
-  // 답변 창 열기: 이미 답했으면 수정 API가 없어서 창을 열지 않는다
+   // ☆ 답변 수정·삭제 도구
+  const updateAnswerMutation = useUpdateAnswer();
+  const deleteAnswerMutation = useDeleteAnswer();
+
+  // ☆ 이 질문의 내 답변 (없으면 undefined)
+  const findMyAnswer = (questionId: number) =>
+    allAnswers.find((a) => a.questionId === questionId && myAnswerIds.has(a.id));
+
+  // ☆ 답변 창 열기: 이미 답했으면 "수정"으로 열린다
   const handleOpenAnswerModal = () => {
     if (!selectedQuestion) return;
     if (isAnswersPending) {
       showToast("답변 정보를 불러오는 중입니다. 잠시 후 다시 시도해 주세요", "info");
       return;
     }
-    if (hasMyAnswer(selectedQuestion.id)) {
-      showToast("이미 답변한 질문입니다. 답변 수정은 서버 연결을 준비 중입니다", "info");
-      return;
-    }
     setIsAnswerModalOpen(true);
   };
 
-  // 답변 저장 → 서버에 작성 (한 질문에 1인 1답변)
+  // ☆ 답변 저장: 내 답변이 있으면 수정(PATCH), 없으면 작성(POST)
   const handleSaveAnswer = (questionId: number, content: string) => {
     if (isAnswersPending) {
       showToast("답변 정보를 불러오는 중입니다. 잠시 후 다시 시도해 주세요", "info");
       return;
     }
-    if (hasMyAnswer(questionId)) {
-      showToast("이미 답변한 질문입니다", "info");
+    const mine = findMyAnswer(questionId);
+    if (mine) {
+      updateAnswerMutation.mutate(
+        { questionId, answerId: mine.id, content },
+        {
+          onSuccess: () => showToast("답변을 수정했습니다"),
+          onError: (error) => showToast(getErrorMessage(error), "info"),
+        }
+      );
       return;
     }
     createAnswerMutation.mutate(
@@ -296,10 +309,21 @@ export default function QuestionBankPage() {
     );
   };
 
-  // 서버에 아직 없는 기능들
+  // ☆ 답변 삭제 (서버에 삭제 API가 있을 때만 버튼이 보인다)
   const handleDeleteAnswer = () => {
-    showToast("답변 삭제는 서버 연결을 준비 중입니다", "info");
+    if (!selectedQuestion) return;
+    const mine = findMyAnswer(selectedQuestion.id);
+    if (!mine) return;
+    deleteAnswerMutation.mutate(
+      { questionId: selectedQuestion.id, answerId: mine.id },
+      {
+        onSuccess: () => showToast("답변을 삭제했습니다"),
+        onError: (error) => showToast(getErrorMessage(error), "info"),
+      }
+    );
   };
+
+  // 서버에 아직 없는 기능
   const handleToggleLike = () => {
     showToast("추천 기능은 서버 연결을 준비 중입니다", "info");
   };
@@ -521,6 +545,8 @@ export default function QuestionBankPage() {
           myName={myName}
           onSave={(content) => handleSaveAnswer(selectedQuestion.id, content)}
           onDelete={handleDeleteAnswer}
+                    // ☆ 서버에 삭제 API가 있을 때만 삭제 버튼
+          canDelete={ANSWER_DELETE_SUPPORTED}
           onClose={() => setIsAnswerModalOpen(false)}
         />
       )}
