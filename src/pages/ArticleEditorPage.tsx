@@ -160,6 +160,11 @@ export default function ArticleEditorPage() {
     selectedMemberIds.length > 0 ? selectedMemberIds : restoredMemberIds;
 
   const toggleFeedbackMember = (memberId: number) => {
+    if (!Number.isSafeInteger(memberId) || memberId <= 0) {
+      showToast("팀원 ID를 확인할 수 없습니다. 팀원 목록을 새로고침해주세요.");
+      return;
+    }
+
     const isSelected = effectiveSelectedMemberIds.includes(memberId);
 
     if (!isSelected && effectiveSelectedMemberIds.length >= 20) {
