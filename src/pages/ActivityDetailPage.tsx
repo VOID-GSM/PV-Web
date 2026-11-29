@@ -1821,6 +1821,7 @@ export default function ActivityDetailPage() {
                   </p>
                 )}
               </div>
+              
             ) : (
               <div className="space-y-4 rounded-3xl border border-gray-100 bg-white p-5 text-xs shadow-xs">
                 <div className="flex items-center justify-between">
