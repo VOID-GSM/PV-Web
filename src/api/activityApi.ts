@@ -3,6 +3,7 @@ import { apiRequest, queryString } from "./client";
 export type Major = "FRONTEND" | "BACKEND" | "DEVOPS" | "DESIGN";
 export type ActivityType = "STUDY" | "INTERVIEW" | "PORTFOLIO";
 export type ActivityStatus = "RECRUITING" | "ONGOING" | "ENDED";
+
 // 내 참여 신청 상태 (NONE: 신청하지 않음)
 export type ApplicationStatus = "NONE" | "PENDING" | "APPROVED" | "REJECTED";
 export interface ActivitySummary {
@@ -31,6 +32,8 @@ export interface ActivityDetail {
   topicMode?: "VOTE" | "ASSIGNED";
   topicModeLabel?: string;
   repeatDayOfWeek?: string;
+  repeatType?: "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY";
+  repeatDaysOfWeek?: string[];
   repeatTime?: string;
   topicOpenDaysBefore?: number;
   discordEnabled?: boolean;
@@ -70,6 +73,8 @@ export interface ActivityCreateRequest {
   startDate: string;
   endDate: string;
   repeatDayOfWeek?: string;
+  repeatType?: "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY";
+  repeatDaysOfWeek?: string[];
   repeatTime?: string;
   recruitMode: "FIRST_COME" | "APPROVAL";
   topicMode: "VOTE" | "ASSIGNED";

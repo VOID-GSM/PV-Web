@@ -225,27 +225,15 @@ export const Header: React.FC<HeaderProps> = ({
           ? "PORTFOLIO"
           : "STUDY";
 
-    const weekdayMap: Record<string, string> = {
-      월요일: "MONDAY",
-      화요일: "TUESDAY",
-      수요일: "WEDNESDAY",
-      목요일: "THURSDAY",
-      금요일: "FRIDAY",
-      토요일: "SATURDAY",
-      일요일: "SUNDAY",
-    };
-
-    const weekday = Object.keys(weekdayMap).find((day) =>
-      form.repeatRule.includes(day),
-    );
-
-    const repeatTime = form.repeatRule.match(/\d{1,2}:\d{2}/)?.[0];
+    const repeatDayOfWeek = form.repeatDaysOfWeek[0];
+    const repeatTime = form.repeatTime;
     const topicOpenDaysBefore = Number(form.voteTime.match(/\d+/)?.[0] ?? 3);
 
     try {
       await createActivity({
         type,
         name: form.title.trim(),
+        description: form.description.trim() || undefined,
         capacity: Number(form.memberCount),
         startDate: form.startDate,
         endDate: form.endDate,
@@ -267,7 +255,9 @@ export const Header: React.FC<HeaderProps> = ({
         recruitMode:
           form.confirmMode === "스터디장 승인" ? "APPROVAL" : "FIRST_COME",
         topicMode: form.topicMode === "투표형" ? "VOTE" : "ASSIGNED",
-        repeatDayOfWeek: weekday ? weekdayMap[weekday] : undefined,
+        repeatDayOfWeek,
+        repeatType: form.repeatType,
+        repeatDaysOfWeek: form.repeatDaysOfWeek.length ? form.repeatDaysOfWeek : undefined,
         repeatTime,
         topicOpenDaysBefore: Number.isFinite(topicOpenDaysBefore)
           ? topicOpenDaysBefore

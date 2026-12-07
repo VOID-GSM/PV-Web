@@ -1378,7 +1378,7 @@ export default function ActivityDetailPage() {
               </div>
 
               {currentDetail?.description?.trim() && (
-                <p className="mt-2 max-w-[560px] text-xs leading-relaxed text-gray-500">
+                <p className="mt-2 max-w-[560px] whitespace-pre-line text-xs leading-relaxed text-gray-500">
                   {currentDetail.description}
                 </p>
               )}

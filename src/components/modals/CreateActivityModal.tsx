@@ -12,7 +12,10 @@ export interface ActivityFormData {
   memberCount: string;
   startDate: string;
   endDate: string;
-  repeatRule: string;
+  description: string;
+  repeatType: "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY";
+  repeatDaysOfWeek: string[];
+  repeatTime: string;
   topicMode: "투표형" | "지정형";
   voteTime: string;
   confirmMode: "스터디장 승인" | "선착순";
@@ -37,14 +40,15 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
 }) => {
   const [type, setType] = useState("스터디");
   const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
   const [generationIds, setGenerationIds] = useState<number[]>([]);
   const [departments, setDepartments] = useState<string[]>([]);
   const [memberCount, setMemberCount] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [repeatRule, setRepeatRule] = useState(
-    "매주 수요일 16:00 · 전공동아리 시간",
-  );
+  const [repeatType, setRepeatType] = useState<"DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY">("WEEKLY");
+  const [repeatDaysOfWeek, setRepeatDaysOfWeek] = useState<string[]>(["WEDNESDAY"]);
+  const [repeatTime, setRepeatTime] = useState("16:00");
   const [topicMode, setTopicMode] = useState<"투표형" | "지정형">("투표형");
   const [voteTime, setVoteTime] = useState("회차 3일 전");
   const [confirmMode, setConfirmMode] = useState<"스터디장 승인" | "선착순">(
@@ -92,13 +96,16 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
     if (isOpen) {
       setType("스터디");
       setTitle("");
+      setDescription("");
       setGenerationIds([]);
       setDepartments([]);
       setMemberCount("");
       setDiscordEnabled(false);
       setStartDate("");
       setEndDate("");
-      setRepeatRule("매주 수요일 16:00 · 전공동아리 시간");
+      setRepeatType("WEEKLY");
+      setRepeatDaysOfWeek(["WEDNESDAY"]);
+      setRepeatTime("16:00");
       setTopicMode("투표형");
       setVoteTime("회차 3일 전");
       setConfirmMode("스터디장 승인");
@@ -138,6 +145,8 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
     }
 
     if (!startDate) return "시작일을 선택해 주세요.";
+    if (description.length > 2000) return "활동 설명은 2000자 이내로 입력해 주세요.";
+    if ((repeatType === "WEEKLY" || repeatType === "BIWEEKLY") && repeatDaysOfWeek.length === 0) return "반복할 요일을 하나 이상 선택해 주세요.";
     if (!endDate) return "종료일을 선택해 주세요.";
     if (endDate < startDate) return "종료일은 시작일 이후여야 합니다.";
 
@@ -161,13 +170,16 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
 
     onCreateSuccess?.({
       title: title.trim(),
+      description: description.trim(),
       type,
       targetGenerationIds: selectedTargetGenerationIds,
       departments,
       memberCount,
       startDate,
       endDate,
-      repeatRule,
+      repeatType,
+      repeatDaysOfWeek,
+      repeatTime,
       topicMode,
       voteTime,
       confirmMode,
@@ -238,6 +250,19 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
               placeholder="예: React 심화 스터디"
               className="w-full rounded-xl border border-gray-300 p-3 text-sm font-semibold outline-none focus:border-black"
             />
+          </div>
+
+          <div>
+            <label className="mb-2 block font-bold text-gray-700">활동 설명</label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value.slice(0, 2000))}
+              maxLength={2000}
+              rows={4}
+              placeholder="활동의 목표, 진행 방식 등을 입력해 주세요."
+              className="w-full resize-y rounded-xl border border-gray-300 p-3 text-sm outline-none focus:border-black"
+            />
+            <p className="mt-1 text-right text-[11px] text-gray-400">{description.length} / 2000</p>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -347,19 +372,42 @@ export const CreateActivityModal: React.FC<CreateActivityModalProps> = ({
             </div>
           </div>
 
-          <div>
-            <label className="mb-2 block font-bold text-gray-700">
-              반복 규칙
-            </label>
+          <div className="space-y-3">
+            <label className="block font-bold text-gray-700">반복 규칙</label>
             <select
-              value={repeatRule}
-              onChange={(e) => setRepeatRule(e.target.value)}
+              value={repeatType}
+              onChange={(e) => setRepeatType(e.target.value as typeof repeatType)}
               className="w-full rounded-xl border border-gray-200 bg-white p-3 outline-none focus:border-black"
             >
-              <option>매주 수요일 16:00 · 전공동아리 시간</option>
-              <option>매주 목요일 18:00</option>
-              <option>격주 금요일 15:00</option>
+              <option value="DAILY">매일</option>
+              <option value="WEEKLY">매주</option>
+              <option value="BIWEEKLY">격주</option>
+              <option value="MONTHLY">매월</option>
             </select>
+            {(repeatType === "WEEKLY" || repeatType === "BIWEEKLY") && (
+              <div>
+                <p className="mb-2 font-semibold text-gray-600">반복 요일 (복수 선택 가능)</p>
+                <div className="flex flex-wrap gap-2">
+                  {([
+                    ["MONDAY", "월"], ["TUESDAY", "화"], ["WEDNESDAY", "수"],
+                    ["THURSDAY", "목"], ["FRIDAY", "금"], ["SATURDAY", "토"], ["SUNDAY", "일"],
+                  ] as const).map(([day, label]) => (
+                    <button
+                      key={day}
+                      type="button"
+                      aria-pressed={repeatDaysOfWeek.includes(day)}
+                      onClick={() => setRepeatDaysOfWeek((prev) => prev.includes(day) ? prev.filter((item) => item !== day) : [...prev, day])}
+                      className={`rounded-full border px-3 py-2 font-semibold ${repeatDaysOfWeek.includes(day) ? "border-black bg-black text-white" : "border-gray-200 text-gray-500"}`}
+                    >{label}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div>
+              <label className="mb-2 block font-semibold text-gray-600">반복 시간</label>
+              <input type="time" value={repeatTime} onChange={(e) => setRepeatTime(e.target.value)} className="w-full rounded-xl border border-gray-200 bg-white p-3 outline-none focus:border-black" />
+            </div>
+            <p className="text-[11px] text-gray-400">반복 일정은 활동 시작일부터 종료일까지 적용됩니다.</p>
           </div>
 
           <div className="flex gap-2.5 rounded-2xl border border-blue-100 bg-blue-50 p-4 leading-relaxed text-blue-700">

@@ -13,15 +13,34 @@ const DAY_OF_WEEK_LABEL: Record<string, string> = {
 
 // "매주 수요일 16:00" (요일과 시간이 없으면 "일정 미정")
 export function formatActivitySchedule(
-  detail: Pick<ActivityDetail, "repeatDayOfWeek" | "repeatTime">,
+  detail: Pick<
+    ActivityDetail,
+    "repeatTime" | "repeatDayOfWeek" | "repeatType" | "repeatDaysOfWeek"
+  >,
 ) {
-  const day = detail.repeatDayOfWeek
-    ? (DAY_OF_WEEK_LABEL[detail.repeatDayOfWeek] ?? detail.repeatDayOfWeek)
-    : "";
-  // "16:00:00"처럼 초까지 오면 "16:00"까지만 보여준다
+  const days = detail.repeatDaysOfWeek?.length
+    ? detail.repeatDaysOfWeek
+    : detail.repeatDayOfWeek
+      ? [detail.repeatDayOfWeek]
+      : [];
+  const dayLabels = days.map((day) => {
+    const label = DAY_OF_WEEK_LABEL[day] ?? day;
+    return label.replace("요일", "");
+  });
   const time = detail.repeatTime ? detail.repeatTime.slice(0, 5) : "";
-
-  const text = [day ? `매주 ${day}` : "", time].filter(Boolean).join(" ");
+  const repeatLabel: Record<string, string> = {
+    DAILY: "매일",
+    WEEKLY: "매주",
+    BIWEEKLY: "격주",
+    MONTHLY: "매월",
+  };
+  const cadence = detail.repeatType
+    ? repeatLabel[detail.repeatType]
+    : days.length
+      ? "매주"
+      : "";
+  const daysText = dayLabels.length ? ` ${dayLabels.join("·")}` : "";
+  const text = `${cadence}${daysText}${time ? ` ${time}` : ""}`.trim();
   return text || "일정 미정";
 }
 
