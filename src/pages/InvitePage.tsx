@@ -15,6 +15,8 @@ import {
   reEntryLink,
   type InviteInfo,
 } from "../api/authApi";
+// ☆ 서버 에러에서 상태 번호(410 등)를 꺼내려고
+import { ApiError } from "../api/client";
 import { SelectionChip } from "../components/invite/SelectionChip";
 // 브라우저 alert 대신 쓸 토스트
 import Toast from "../components/common/Toast";
@@ -31,6 +33,16 @@ export interface InvitePageProps {
 // 토스트 하나의 모양 (id가 바뀌면 같은 문구여도 새로 뜬다)
 type ToastState = { id: number; message: string; type: "success" | "info" };
 
+// ☆ 다 쓴 초대 링크일 때 보여줄 문구 (서버가 410을 보낸다)
+const EXHAUSTED_MESSAGE =
+  "사용 횟수가 모두 소진된 초대 링크입니다. 부장에게 새 초대 링크를 요청해 주세요.";
+
+// ☆ 초대 링크 관련 에러 → 안내 문구 (410이면 소진 안내, 아니면 서버 문구)
+const toInviteErrorMessage = (error: unknown, fallback: string) => {
+  if (error instanceof ApiError && error.status === 410) return EXHAUSTED_MESSAGE;
+  return error instanceof Error ? error.message : fallback;
+};
+
 const InvitePage: React.FC<InvitePageProps> = () => {
   const { code } = useParams<{ code: string }>();
 
@@ -45,6 +57,9 @@ const InvitePage: React.FC<InvitePageProps> = () => {
   const [reEntryCode, setReEntryCode] = useState("");
   const [reEntryError, setReEntryError] = useState("");
   const [isReEntering, setIsReEntering] = useState(false);
+  // ☆ 재입장 후 새로 발급된 코드 (있으면 안내 창을 띄운다)
+  const [newReEntryCode, setNewReEntryCode] = useState("");
+  const [newCodeCopied, setNewCodeCopied] = useState(false);
 
   const [name, setName] = useState("");
   const [generation, setGeneration] = useState("");
@@ -98,13 +113,9 @@ const InvitePage: React.FC<InvitePageProps> = () => {
       .catch((error: unknown) => {
         console.error("초대 정보 조회 실패:", error);
 
-        // alert → 화면 안내 문구
         if (!cancelled) {
-          setInviteError(
-            error instanceof Error
-              ? error.message
-              : "초대 정보를 불러오지 못했습니다.",
-          );
+          // ☆ 다 쓴 링크(410)면 소진 안내
+          setInviteError(toInviteErrorMessage(error, "초대 정보를 불러오지 못했습니다."));
         }
       });
 
@@ -234,11 +245,12 @@ const InvitePage: React.FC<InvitePageProps> = () => {
     } catch (error) {
       console.error("초대 가입 요청 실패:", error);
 
-      showToast(
-        error instanceof Error
-          ? error.message
-          : "가입 요청을 보내지 못했습니다.",
-      );
+      // ☆ 페이지를 연 사이에 다른 사람이 링크를 다 써 버렸으면(410) 위 안내 상자에도 표시
+      const message = toInviteErrorMessage(error, "가입 요청을 보내지 못했습니다.");
+      if (error instanceof ApiError && error.status === 410) {
+        setInviteError(message);
+      }
+      showToast(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -269,7 +281,16 @@ const InvitePage: React.FC<InvitePageProps> = () => {
 
       setIsReEntryOpen(false);
 
+      // ☆ 재입장 코드는 1회용이라 서버가 새 코드를 준다 (백엔드 반영 전에는 없을 수 있다)
+      const newCode = (result as { reEntryCode?: string }).reEntryCode;
+
       if (result.status === "JOINED") {
+        if (newCode) {
+          // ☆ 새 코드가 있으면 바로 넘어가지 않고 안내 창부터
+          setNewCodeCopied(false);
+          setNewReEntryCode(newCode);
+          return;
+        }
         showToast("재입장이 완료되었습니다.", "success");
         goToToday();
       } else {
@@ -292,11 +313,20 @@ const InvitePage: React.FC<InvitePageProps> = () => {
     }
   };
 
+  // ☆ 새 코드 복사
+  const copyNewCode = async () => {
+    try {
+      await navigator.clipboard.writeText(newReEntryCode);
+      setNewCodeCopied(true);
+    } catch {
+      showToast("복사하지 못했습니다. 코드를 직접 적어 두세요.");
+    }
+  };
+
   return (
-    // ★ min-h-screen → min-h-dvh (실제 보이는 화면 높이), overflow-hidden 삭제 (내용이 잘리지 않게)
     <div className="min-h-dvh w-full bg-[#f7f7f7] font-pretendard">
       <div className="flex min-h-dvh w-full">
-        {/* ★ 왼쪽 검은 영역: 화면 높이만큼 채우고, 아래 상자는 mt-auto로 맨 아래에 붙인다 */}
+        {/* 왼쪽 검은 영역: 화면 높이만큼 채우고, 아래 상자는 mt-auto로 맨 아래에 붙인다 */}
         <section className="flex min-h-dvh w-[41%] min-w-[560px] flex-col bg-black px-[6.5%] py-[5.5%] text-white">
           <div className="mb-[5%]">
             <img
@@ -337,13 +367,11 @@ const InvitePage: React.FC<InvitePageProps> = () => {
             ))}
           </div>
 
-          {/* ★ absolute(공중에 띄우기) 대신 mt-auto: 남은 공간을 위에 두고 맨 아래에 붙는다 (겹치지 않음) */}
           <div className="mt-auto rounded-[10px] bg-[#181818] px-5 py-4 pt-4">
             <div className="flex items-center gap-3 text-[13px] text-[#777]">
               <img src={linkIcon} alt="" className="h-5 w-5" />
 
               <span>
-                {/* 링크 없이 들어왔을 때 "확인 중"이 계속 뜨지 않게 문구를 나눈다 */}
                 {inviteInfo?.teamName ??
                   (code ? "초대 링크 확인 중" : "초대 링크 없음")}{" "}
                 ·{" "}
@@ -361,9 +389,8 @@ const InvitePage: React.FC<InvitePageProps> = () => {
           </div>
         </section>
 
-        {/* ★ 오른쪽: 화면 높이만큼 채우고, 카드가 길어도 위아래 여백을 둔다 */}
+        {/* 오른쪽: 화면 높이만큼 채우고, 카드가 길어도 위아래 여백을 둔다 */}
         <section className="flex min-h-dvh flex-1 items-center justify-center bg-[#f7f7f7] px-6 py-10">
-          {/* ★ w-[520px] 고정 → w-full max-w-[520px] (좁은 화면에서 넘치지 않게) */}
           <div className="w-full max-w-[520px] rounded-[18px] bg-white p-[44px] shadow-[0_8px_30px_rgba(0,0,0,0.08)]">
             <h2 className="text-[23px] font-bold tracking-[-0.03em]">
               프로필을 입력하고 입장하세요
@@ -515,7 +542,8 @@ const InvitePage: React.FC<InvitePageProps> = () => {
             <h2 className="text-xl font-bold">재입장 코드 입력</h2>
 
             <p className="mt-2 text-sm text-gray-500">
-              발급받은 재입장 코드를 입력해 주세요.
+              {/* ☆ 1회용 안내 */}
+              발급받은 재입장 코드를 입력해 주세요. 한 번 쓴 코드는 새 코드로 바뀝니다.
             </p>
 
             <input
@@ -538,7 +566,6 @@ const InvitePage: React.FC<InvitePageProps> = () => {
               }`}
             />
 
-            {/* alert 대신 모달 안에 오류 문구 표시 */}
             {reEntryError && (
               <p className="mt-2 text-xs text-red-500">{reEntryError}</p>
             )}
@@ -562,6 +589,42 @@ const InvitePage: React.FC<InvitePageProps> = () => {
                 {isReEntering ? "재입장 중..." : "재입장"}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ☆ 재입장 후 새 코드 안내 창 (밖을 눌러도 안 닫힌다: 꼭 저장하게) */}
+      {newReEntryCode && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+          <div className="w-full max-w-[420px] rounded-2xl bg-white p-8 text-center shadow-xl">
+            <h2 className="text-xl font-bold">재입장 코드가 새로 발급됐어요</h2>
+            <p className="mt-2 text-sm text-gray-500">
+              방금 쓴 코드는 더 이상 쓸 수 없어요. 아래 새 코드를 꼭 저장해 주세요.
+            </p>
+
+            <div className="mt-5 break-all rounded-xl bg-black px-4 py-4 text-lg font-bold tracking-wide text-white">
+              {newReEntryCode}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void copyNewCode()}
+              className="mt-2 h-10 w-full rounded-lg border border-gray-300 text-sm"
+            >
+              {newCodeCopied ? "복사됨" : "코드 복사"}
+            </button>
+
+            <p className="mt-3 text-[11px] text-gray-400">
+              설정 화면에서도 언제든 최신 코드를 다시 볼 수 있어요
+            </p>
+
+            <button
+              type="button"
+              onClick={() => window.location.replace("/today")}
+              className="mt-5 h-11 w-full rounded-lg bg-black text-sm font-bold text-white"
+            >
+              저장했어요, 시작하기
+            </button>
           </div>
         </div>
       )}
