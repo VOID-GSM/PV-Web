@@ -132,14 +132,14 @@ export default function SidebarLayout({
 
   return (
     // relative: 이 레이아웃 안의 absolute 요소가 바깥으로 삐져나가 페이지 높이를 늘리지 못하게 한다
-    <div className="relative flex h-screen w-full overflow-hidden bg-[#f7f7f8] font-pretendard">
+    <div className="pv-app-shell relative flex h-screen w-full overflow-hidden bg-[#f7f7f8] font-pretendard">
       <Sidebar
         activeMenu={getActiveMenu(location.pathname)}
         todayTaskCount={todayTaskCount}
         assignmentCount={assignmentCount}
         onNavigate={handleNavigate}
       />
-      <div className="flex flex-1 flex-col overflow-y-auto">
+      <div className="pv-main-content flex min-w-0 flex-1 flex-col overflow-y-auto">
         <Outlet context={{ onOpenAddModal }} />
       </div>
     </div>

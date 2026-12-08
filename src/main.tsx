@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 // Pretendard 폰트
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./index.css";
+import "./responsive.css";
 import App from "./App.tsx";
 
 // ★ 앱 전체에서 딱 하나만 쓰는 창고

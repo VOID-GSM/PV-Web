@@ -1,0 +1,232 @@
+/* VOID-GSM 공통 반응형 레이아웃 */
+html,
+body,
+#root {
+  min-width: 320px;
+}
+body {
+  overflow-x: hidden;
+}
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+input,
+textarea,
+select,
+button {
+  max-width: 100%;
+}
+
+/* 작은 노트북 / 태블릿 */
+@media (max-width: 1024px) {
+  .pv-sidebar {
+    width: 208px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .pv-main-content {
+    min-width: 0;
+  }
+  .pv-header {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  .pv-main-content > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* 모바일: 사이드바를 하단 내비게이션으로 전환 */
+@media (max-width: 767px) {
+  .pv-app-shell {
+    display: block;
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+  .pv-sidebar {
+    position: fixed;
+    z-index: 70;
+    inset: auto 0 0 0;
+    display: block;
+    width: 100%;
+    height: calc(62px + env(safe-area-inset-bottom));
+    min-height: 62px;
+    padding: 0 8px env(safe-area-inset-bottom);
+    border-top: 1px solid #f1f1f1;
+    border-right: 0;
+    box-shadow: 0 -4px 18px rgb(0 0 0 / 5%);
+  }
+  .pv-sidebar > div:first-child,
+  .pv-sidebar-profile {
+    display: none !important;
+  }
+  .pv-sidebar-menu {
+    display: flex;
+    width: 100%;
+    height: 62px;
+    align-items: center;
+    gap: 0 !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+  .pv-sidebar-menu > div {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 3px;
+  }
+  .pv-sidebar-menu > div > p {
+    display: none;
+  }
+  .pv-sidebar-menu > div > div {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .pv-sidebar-menu button {
+    display: flex;
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 54px;
+    min-height: 48px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 5px 8px;
+    border-radius: 10px;
+    font-size: 10px;
+    line-height: 1.15;
+  }
+  .pv-sidebar-menu button img {
+    width: 17px;
+    height: 17px;
+  }
+  .pv-sidebar-menu button > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .pv-sidebar-menu button > span.rounded-full {
+    display: none;
+  }
+  .pv-main-content {
+    width: 100%;
+    height: 100dvh;
+    padding-bottom: calc(70px + env(safe-area-inset-bottom));
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .pv-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: auto;
+    min-height: 58px;
+    gap: 10px;
+    padding: 10px 14px;
+  }
+  .pv-header h1 {
+    font-size: 14px;
+  }
+  .pv-header p {
+    max-width: 48vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pv-header > div:last-child {
+    gap: 7px;
+  }
+  .pv-header button {
+    white-space: nowrap;
+  }
+  .pv-notification-panel {
+    position: fixed !important;
+    top: 64px;
+    right: 8px !important;
+    left: 8px;
+    width: auto !important;
+    max-width: none;
+    padding: 16px;
+  }
+  .pv-notice-dialog {
+    max-height: calc(100dvh - 32px);
+    padding: 18px;
+    border-radius: 18px;
+  }
+  .pv-toast {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    width: calc(100vw - 32px);
+    max-width: 480px;
+    min-height: 48px;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .pv-toast span {
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  .pv-toast button {
+    flex: 0 0 auto;
+  }
+
+  /* 각 페이지의 카드/그리드가 모바일 폭을 넘지 않도록 기본 축소 */
+  .pv-main-content .grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .pv-main-content table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .pv-main-content [class*="min-w-"] {
+    min-width: 0;
+  }
+  .pv-main-content [class*="w-96"],
+  .pv-main-content [class*="w-["] {
+    max-width: 100%;
+  }
+  .pv-main-content .overflow-x-auto {
+    max-width: 100%;
+  }
+  .pv-main-content input,
+  .pv-main-content textarea,
+  .pv-main-content select {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .pv-sidebar-menu button {
+    min-width: 48px;
+    padding-left: 5px;
+    padding-right: 5px;
+    font-size: 9px;
+  }
+  .pv-header {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .pv-header h1 {
+    font-size: 13px;
+  }
+}
+@media (max-width: 767px) {
+  .pv-sidebar-menu > div,
+  .pv-sidebar-menu > div > div,
+  .pv-sidebar-menu button {
+    margin-top: 0 !important;
+  }
+}

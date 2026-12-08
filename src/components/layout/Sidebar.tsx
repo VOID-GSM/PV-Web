@@ -104,7 +104,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   return (
-    <aside className="flex h-screen w-60 shrink-0 flex-col border-r border-gray-100 bg-white px-4 py-5 font-pretendard select-none">
+    <aside className="pv-sidebar flex h-screen w-60 shrink-0 flex-col border-r border-gray-100 bg-white px-4 py-5 font-pretendard select-none">
       <div className="mb-6 flex items-center gap-2.5 px-2">
         <img src={logo} alt="" className="h-6 w-auto object-contain" />
         <span className="font-sans text-xl font-black tracking-wider text-gray-900">
@@ -112,7 +112,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </span>
       </div>
 
-      <div className="flex-1 space-y-5 overflow-y-auto text-[13px]">
+      <div className="pv-sidebar-menu flex-1 space-y-5 overflow-y-auto text-[13px]">
         <div>
           <p className="px-2 pb-2 text-[10px] font-semibold text-gray-400">
             워크스페이스
@@ -360,7 +360,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* ★ 아래 프로필: 들어온 사람의 정보. 누르면 설정(내 프로필·재입장 코드 등)으로 간다 */}
-      <div className="mt-auto border-t border-gray-100 pt-3">
+      <div className="pv-sidebar-profile mt-auto border-t border-gray-100 pt-3">
         <button
           type="button"
           onClick={() => handleMenuClick("설정")}

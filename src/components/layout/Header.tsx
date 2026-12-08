@@ -159,12 +159,21 @@ export const Header: React.FC<HeaderProps> = ({
 
     const notificationType = String(notification.type ?? "").toUpperCase();
     if (notificationType.includes("NOTICE")) {
-      if (notification.noticeId) {
+      // 알림 응답은 noticeId 대신 targetId로 공지 ID를 내려주는 경우도 있어 함께 확인한다.
+      const rawNoticeId = notification.noticeId ?? notification.targetId;
+      const resolvedNoticeId =
+        typeof rawNoticeId === "number"
+          ? rawNoticeId
+          : typeof rawNoticeId === "string" && rawNoticeId.trim()
+            ? Number(rawNoticeId)
+            : NaN;
+
+      if (Number.isInteger(resolvedNoticeId) && resolvedNoticeId > 0) {
         setSelectedNotice(null);
         setNoticePreview(null);
         setSelectedNoticeError("");
         setIsLoadingSelectedNotice(true);
-        void getNotice(notification.noticeId)
+        void getNotice(resolvedNoticeId)
           .then((notice) => setSelectedNotice(notice))
           .catch((error: unknown) => {
             console.error("알림에서 공지 상세 조회 실패:", error);
@@ -297,7 +306,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      <header className="relative flex h-16 w-full shrink-0 items-center justify-between border-b border-gray-100 bg-white px-8 font-pretendard select-none">
+      <header className="pv-header relative flex h-16 w-full shrink-0 items-center justify-between border-b border-gray-100 bg-white px-8 font-pretendard select-none">
         <div>
           <h1 className="text-base font-bold text-gray-900">{title}</h1>
           {subtitle && <p className="text-xs text-gray-400">{subtitle}</p>}
@@ -320,7 +329,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
 
             {isNoticeOpen && (
-              <div className="absolute right-0 z-50 mt-3 w-96 animate-in fade-in zoom-in-95 rounded-3xl border border-gray-100 bg-white p-5 shadow-2xl duration-150">
+              <div className="pv-notification-panel absolute right-0 z-50 mt-3 w-96 animate-in fade-in zoom-in-95 rounded-3xl border border-gray-100 bg-white p-5 shadow-2xl duration-150">
                 <div className="flex items-center justify-between pb-3">
                   <div className="flex items-center gap-2">
                     <h3 className="text-base font-bold text-gray-900">알림</h3>
@@ -561,7 +570,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* 알림을 누르면 뜨는 공지 상세 창 */}
       {(selectedNotice || noticePreview || isLoadingSelectedNotice || selectedNoticeError) && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4 font-pretendard" role="dialog" aria-modal="true" aria-label="공지 상세">
-          <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
+          <div className="pv-notice-dialog max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl">
             <div className="flex items-start justify-between gap-4 border-b border-gray-100 pb-4">
               <div>
                 <p className="text-xs font-bold text-gray-400">공지 상세</p>
