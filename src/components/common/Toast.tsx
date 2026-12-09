@@ -18,9 +18,17 @@ export default function Toast({ message, type = "info", onClose }: ToastProps) {
   }, [onClose]);
 
   return (
-    <div className="fixed bottom-6 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-3 rounded-lg bg-black px-5 py-3 text-sm text-white shadow-lg">
+    <div
+      className="pv-toast fixed bottom-6 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-3 rounded-lg bg-black px-5 py-3 text-sm text-white shadow-lg"
+      role="status"
+      aria-live="polite"
+    >
       {/* invert: 검은 선 아이콘을 하얗게 뒤집어서 검은 배경에서 보이게 */}
-      <img src={type === "success" ? checkCircleIcon : bellIcon} alt="" className="h-4 w-4 invert" />
+      <img
+        src={type === "success" ? checkCircleIcon : bellIcon}
+        alt=""
+        className="h-4 w-4 invert"
+      />
       <span>{message}</span>
       <button onClick={onClose} className="ml-2 text-neutral-400">
         ×
