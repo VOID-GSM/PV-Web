@@ -8,7 +8,8 @@ export interface NoticeCreateRequest {
   activityId?: number;
   generationIds?: number[];
   majors?: string[];
-  discordEnabled?: boolean;
+  // 서버 필수값: 디스코드 웹훅 체크 여부를 항상 true/false로 보낸다 (생략·null이면 요청 거절)
+  discordEnabled: boolean;
   title: string;
   content: string;
 }
