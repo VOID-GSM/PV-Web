@@ -3,7 +3,10 @@ import {
   ENTRY_GENERATION_ANY,
   EXPIRY_OPTIONS,
   INVITE_BASE,
-  USAGE_OPTIONS,
+  // ☆ 사용 횟수 빠른 선택 · 범위
+  MAX_USES,
+  MIN_USES,
+  USAGE_PRESETS,
   type InviteForm,
 } from "../../constants/admin";
 import linkIcon from "../../assets/icons/link.svg";
@@ -22,6 +25,7 @@ function ChipGroup({ options, value, onChange }: ChipGroupProps) {
       {options.map((o) => (
         <button
           key={o}
+          type="button"
           onClick={() => onChange(o)}
           className={`rounded-full border px-3 py-1.5 text-xs ${
             value === o ? "border-black font-semibold" : "border-neutral-200 text-neutral-500"
@@ -42,18 +46,24 @@ type InviteLinkModalProps = {
 
 export default function InviteLinkModal({ generations, onCreate, onClose }: InviteLinkModalProps) {
   const [expiry, setExpiry] = useState("");
-  const [usage, setUsage] = useState("");
+  // ☆ 사용 횟수: 입력칸 글자 그대로 기억 (기본 "1" → 1회용)
+  const [usesText, setUsesText] = useState("1");
   const [defaultGeneration, setDefaultGeneration] = useState("");
   const [requireApproval, setRequireApproval] = useState(false);
 
+  // ☆ 글자 → 숫자. 범위 밖이거나 숫자가 아니면 NaN
+  const uses = Number(usesText);
+  const isUsesValid = Number.isInteger(uses) && uses >= MIN_USES && uses <= MAX_USES;
+
   const missing = [
     expiry === "" ? "만료 기간" : "",
-    usage === "" ? "사용 가능 횟수" : "",
+    // ☆ 사용 횟수가 이상하면 안내
+    !isUsesValid ? `사용 가능 횟수(${MIN_USES}~${MAX_USES})` : "",
     defaultGeneration === "" ? "기본 기수" : "",
   ].filter(Boolean);
 
   const handleCreate = () => {
-    onCreate({ expiry, usage, defaultGeneration, requireApproval });
+    onCreate({ expiry, maxUses: uses, defaultGeneration, requireApproval });
     onClose();
   };
 
@@ -68,7 +78,7 @@ export default function InviteLinkModal({ generations, onCreate, onClose }: Invi
             <h2 className="text-lg font-bold">초대 링크 만들기</h2>
             <p className="mt-1 text-xs text-neutral-400">디스코드 초대 링크처럼 동작합니다 · 언제든 폐기할 수 있습니다</p>
           </div>
-          <button onClick={onClose} className="text-xl text-neutral-400">
+          <button type="button" onClick={onClose} className="text-xl text-neutral-400">
             ×
           </button>
         </div>
@@ -81,14 +91,42 @@ export default function InviteLinkModal({ generations, onCreate, onClose }: Invi
             <ChipGroup options={EXPIRY_OPTIONS} value={expiry} onChange={setExpiry} />
           </div>
 
+          {/* ☆ 사용 가능 횟수: 숫자 입력 + 빠른 선택 */}
           <div>
             <div className="flex justify-between">
               <p className="text-xs font-medium">
                 사용 가능 횟수 <span className="text-red-500">*</span>
               </p>
-              <p className="text-[11px] text-neutral-400">링크가 새어나가도 피해를 줄일 수 있습니다</p>
+              <p className="text-[11px] text-neutral-400">기본 1회용 · 여러 명이 쓸 링크만 늘리세요</p>
             </div>
-            <ChipGroup options={USAGE_OPTIONS} value={usage} onChange={setUsage} />
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {USAGE_PRESETS.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setUsesText(String(n))}
+                  className={`rounded-full border px-3 py-1.5 text-xs ${
+                    uses === n ? "border-black font-semibold" : "border-neutral-200 text-neutral-500"
+                  }`}
+                >
+                  {n}회
+                </button>
+              ))}
+              <div className="flex items-center gap-1">
+                <input
+                  type="number"
+                  min={MIN_USES}
+                  max={MAX_USES}
+                  value={usesText}
+                  onChange={(e) => setUsesText(e.target.value)}
+                  className={`w-20 rounded border px-2 py-1.5 text-sm ${isUsesValid ? "" : "border-red-500"}`}
+                />
+                <span className="text-xs text-neutral-500">회</span>
+              </div>
+            </div>
+            <p className="mt-1 text-[11px] text-neutral-400">
+              무제한 링크는 만들 수 없습니다. 다 쓴 링크로 들어오면 입장할 수 없어요.
+            </p>
           </div>
 
           <div>
@@ -111,6 +149,7 @@ export default function InviteLinkModal({ generations, onCreate, onClose }: Invi
               <p className="text-[11px] text-neutral-500">입장 요청이 먼저 쌓이고, 승인해야 입장됩니다</p>
             </div>
             <button
+              type="button"
               onClick={() => setRequireApproval(!requireApproval)}
               className={`relative h-6 w-11 shrink-0 rounded-full transition ${requireApproval ? "bg-black" : "bg-neutral-300"}`}
             >
@@ -148,13 +187,14 @@ export default function InviteLinkModal({ generations, onCreate, onClose }: Invi
           {missing.length === 0 ? (
             <p className="text-xs text-neutral-400">만든 링크는 팀원 관리 화면에서 언제든 폐기할 수 있습니다</p>
           ) : (
-            <p className="text-xs text-red-500">{missing.join(", ")}을(를) 선택해 주세요</p>
+            <p className="text-xs text-red-500">{missing.join(", ")}을(를) 확인해 주세요</p>
           )}
           <div className="flex shrink-0 gap-2">
-            <button onClick={onClose} className="rounded border px-4 py-2 text-sm">
+            <button type="button" onClick={onClose} className="rounded border px-4 py-2 text-sm">
               취소
             </button>
             <button
+              type="button"
               onClick={handleCreate}
               disabled={missing.length > 0}
               className="rounded bg-black px-4 py-2 text-sm font-semibold text-white disabled:opacity-40"

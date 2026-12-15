@@ -40,7 +40,7 @@ import {
 } from "../hooks/useTeam";
 // 내 회원 번호 ("(나)" 표시용)
 import { useMyName } from "../hooks/useMyName";
-// ☆ Role: 역할 이름표 (줄 수 있는 역할 목록 만들기용)
+// Role: 역할 이름표 (줄 수 있는 역할 목록 만들기용)
 import { ROLE_LABEL, type MemberUpdateRequest, type Role } from "../apis/members";
 import { MAJOR_LABEL, type Major } from "../apis/interviews";
 import { getErrorMessage } from "../apis/client";
@@ -66,7 +66,7 @@ function toShortDateTime(iso: string): string {
   return `${d.getMonth() + 1}/${d.getDate()} ${d.toTimeString().slice(0, 5)}`;
 }
 
-// ☆ 카드에서 줄 수 있는 역할 이름들 (기본인 "팀원(MEMBER)"은 뺀다)
+// 카드에서 줄 수 있는 역할 이름들 (기본인 "팀원(MEMBER)"은 뺀다)
 const ROLE_OPTIONS = (Object.keys(ROLE_LABEL) as Role[]).filter((r) => r !== "MEMBER").map((r) => ROLE_LABEL[r]);
 
 type ToastState = { id: number; message: string; type: "success" | "info" };
@@ -105,6 +105,8 @@ export default function AdminDashboardPage() {
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   // 폐기 확인 창에 띄울 링크 (null이면 창 닫힘)
   const [revokeTarget, setRevokeTarget] = useState<InviteLink | null>(null);
+  // ◆ 재입장 링크 재발급 확인 창에 띄울 팀원 (null이면 창 닫힘)
+  const [reissueTarget, setReissueTarget] = useState<Member | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const showToast = (message: string, type: "success" | "info" = "success") => {
@@ -113,6 +115,7 @@ export default function AdminDashboardPage() {
   const closeToast = useCallback(() => setToast(null), []);
   // 확인 창 닫기 (ConfirmModal이 Esc 감지에 쓰니까 매번 새로 만들지 않게 기억해 둔다)
   const closeRevokeConfirm = useCallback(() => setRevokeTarget(null), []);
+  const closeReissueConfirm = useCallback(() => setReissueTarget(null), []);
 
   // ===== 서버 → 화면 =====
 
@@ -161,7 +164,7 @@ export default function AdminDashboardPage() {
       id: invite.inviteId,
       code: invite.code,
       expiresAt: invite.expiresAt ? formatDate(new Date(invite.expiresAt)) : null,
-      // 남은 횟수: 무제한이면 null, 아니면 최대 - 쓴 횟수
+      // 남은 횟수: 무제한(예전 링크)이면 null, 아니면 최대 - 쓴 횟수
       remainingUses: invite.maxUses === null ? null : Math.max(invite.maxUses - invite.useCount, 0),
       defaultGeneration: defaultGenerationById[invite.inviteId] ?? "",
     }));
@@ -212,12 +215,11 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // ☆ 고른 여러 명에게 역할 주기 (한 명씩 차례로 보낸다. 서버에 여러 명 API가 없어서)
+  // 고른 여러 명에게 역할 주기 (한 명씩 차례로 보낸다. 서버에 여러 명 API가 없어서)
   const handleGrantRole = async (roleLabel: string, memberIds: number[]) => {
     const role = findKey(ROLE_LABEL, roleLabel);
     if (!role || memberIds.length === 0) return;
 
-    // 성공한 사람 / 실패한 사람 이름을 모아서 마지막에 한 번에 알려준다
     const done: string[] = [];
     const failed: string[] = [];
     for (const memberId of memberIds) {
@@ -233,14 +235,11 @@ export default function AdminDashboardPage() {
     if (failed.length === 0) {
       showToast(`${done.length}명에게 ${roleLabel} 권한을 줬습니다`);
     } else {
-      showToast(
-        `${done.length}명 완료 · ${failed.join(", ")} 님은 실패했습니다. 다시 시도해 주세요`,
-        "info"
-      );
+      showToast(`${done.length}명 완료 · ${failed.join(", ")} 님은 실패했습니다. 다시 시도해 주세요`, "info");
     }
   };
 
-  // ☆ 한 명에게서 역할 빼기 (마지막 부장은 서버가 막는다)
+  // 한 명에게서 역할 빼기 (마지막 부장은 서버가 막는다)
   const handleRemoveRole = async (roleLabel: string, memberId: number) => {
     const role = findKey(ROLE_LABEL, roleLabel);
     if (!role) return;
@@ -253,19 +252,32 @@ export default function AdminDashboardPage() {
     }
   };
 
-  // 재입장 링크 발급
+  // ◆ 재입장 링크 발급: 바로 보내지 않고 확인 창부터 (모든 기기가 로그아웃되니까)
   const handleIssueReentry = (member: Member) => {
+    setReissueTarget(member);
+  };
+
+  // ◆ 확인 창에서 "재발급"을 눌렀을 때 실제로 서버에 보낸다
+  const handleConfirmReissue = () => {
+    const member = reissueTarget;
+    setReissueTarget(null);
+    if (!member) return;
     issueReEntry.mutate(member.id, {
       onSuccess: (issued) =>
-        copyToClipboard(REENTRY_BASE + issued.code, `${member.name} 님의 재입장 링크를 발급하고 복사했습니다`),
+        copyToClipboard(
+          REENTRY_BASE + issued.code,
+          `${member.name} 님의 재입장 링크를 새로 발급하고 복사했습니다. 새 링크를 전달해 주세요`
+        ),
       onError: (error) => showToast(getErrorMessage(error), "info"),
     });
   };
 
+  // ◆ 재발급 대상이 나 자신인지 (경고 문구를 다르게)
+  const isReissueSelf = reissueTarget !== null && myId !== null && reissueTarget.id === myId;
+
   // 초대 링크 만들기
   const handleCreateLink = async (form: InviteForm) => {
     const days: Record<string, number> = { "1일": 1, "7일": 7, "30일": 30 };
-    const uses: Record<string, number> = { "1회": 1, "5회": 5, "15회": 15 };
     let expiresAt: string | undefined;
     if (form.expiry in days) {
       const d = new Date();
@@ -275,7 +287,8 @@ export default function AdminDashboardPage() {
     try {
       const created = await createInvite.mutateAsync({
         expiresAt,
-        maxUses: form.usage in uses ? uses[form.usage] : undefined,
+        // ◆ 사용 횟수를 항상 숫자로 보낸다 (안 보내면 서버가 1회용으로 만든다)
+        maxUses: form.maxUses,
       });
       // 승인 모드를 바꿨으면 서버에도 반영 (저장되면 승인 모드를 다시 불러온다)
       if (form.requireApproval !== approvalMode) {
@@ -283,7 +296,7 @@ export default function AdminDashboardPage() {
       }
       // 기본 기수만 화면에 기억 (링크 목록은 서버에서 다시 불러온다)
       setDefaultGenerationById((prev) => ({ ...prev, [created.inviteId]: form.defaultGeneration }));
-      copyToClipboard(INVITE_BASE + created.code, "초대 링크를 만들고 복사했습니다");
+      copyToClipboard(INVITE_BASE + created.code, `초대 링크(${form.maxUses}회용)를 만들고 복사했습니다`);
     } catch (error) {
       showToast(getErrorMessage(error), "info");
     }
@@ -295,7 +308,6 @@ export default function AdminDashboardPage() {
     setRevokeTarget(null);
     if (!link) return;
     deleteInvite.mutate(link.id, {
-      // 목록은 훅이 서버에서 다시 불러온다
       onSuccess: () => showToast("초대 링크를 폐기했습니다"),
       onError: (error) => showToast(getErrorMessage(error), "info"),
     });
@@ -307,7 +319,6 @@ export default function AdminDashboardPage() {
     if (!settingsQuery.data) return;
     const next = !approvalMode;
     updateSettings.mutate(next, {
-      // 화면 값은 훅이 서버에서 다시 불러온다
       onSuccess: () => showToast(next ? "부장 승인 모드를 켰습니다" : "부장 승인 모드를 껐습니다", "info"),
       onError: (error) => showToast(getErrorMessage(error), "info"),
     });
@@ -387,7 +398,6 @@ export default function AdminDashboardPage() {
               generations={generations}
               graduated={[]}
               members={members}
-              // ☆ 줄 수 있는 역할 · 여러 명 주기 · 해제
               roleOptions={ROLE_OPTIONS}
               onAddGeneration={handleAddGeneration}
               onGraduate={handleGraduate}
@@ -421,10 +431,25 @@ export default function AdminDashboardPage() {
           title="이 초대 링크를 폐기할까요?"
           message="폐기하면 이 링크로는 더 이상 입장할 수 없어요. 이미 입장한 사람에게는 영향이 없습니다."
           confirmLabel="폐기"
-          // 되돌릴 수 없는 일이라 빨간 버튼
           danger
           onConfirm={handleConfirmRevoke}
           onCancel={closeRevokeConfirm}
+        />
+      )}
+
+      {/* ◆ 재입장 링크 재발급 확인 창 (본인이면 경고를 다르게) */}
+      {reissueTarget && (
+        <ConfirmModal
+          title={`${reissueTarget.name} 님의 재입장 링크를 재발급할까요?`}
+          message={
+            isReissueSelf
+              ? "본인도 모든 기기에서 로그아웃됩니다. 새 코드를 꼭 저장해 주세요."
+              : "이 회원의 모든 기기가 로그아웃됩니다. 새 링크를 꼭 전달해 주세요."
+          }
+          confirmLabel="재발급"
+          danger
+          onConfirm={handleConfirmReissue}
+          onCancel={closeReissueConfirm}
         />
       )}
 

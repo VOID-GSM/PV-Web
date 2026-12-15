@@ -3,7 +3,7 @@
 export const ME = "동키";
 export const MAJORS = ["Front-end", "Back-end", "DevOps", "Design"];
 
-// ★ 역할 칩 (서버 역할 LEADER·MANAGER·SENIOR의 화면 글자. 아무것도 없으면 "팀원")
+// 역할 칩 (서버 역할 LEADER·MANAGER·SENIOR의 화면 글자. 아무것도 없으면 "팀원")
 export const ROLE_OPTIONS = ["부장", "운영진", "선배"];
 
 // 처음 기수 목록 (서버 연결 후에는 팀원 목록에서 계산한다)
@@ -11,10 +11,14 @@ export const INITIAL_GENERATIONS = ["9기", "10기"];
 
 // 초대 링크 옵션
 export const EXPIRY_OPTIONS = ["1일", "7일", "30일", "만료 없음"];
-export const USAGE_OPTIONS = ["1회", "5회", "15회", "무제한"];
+// ☆ 사용 횟수 빠른 선택 (무제한은 서버에서 더 이상 안 돼서 뺐다. 다른 숫자는 직접 입력)
+export const USAGE_PRESETS = [1, 5, 15];
+// ☆ 사용 횟수 범위
+export const MIN_USES = 1;
+export const MAX_USES = 100;
 export const ENTRY_GENERATION_ANY = "입장 시 선택";
 
-// ★ 실제로 들어갈 수 있는 주소 (지금 사이트 주소 + 초대·재입장 화면 경로)
+// 실제로 들어갈 수 있는 주소 (지금 사이트 주소 + 초대·재입장 화면 경로)
 export const INVITE_BASE = `${window.location.origin}/invite/`;
 export const REENTRY_BASE = `${window.location.origin}/re-entry/`;
 
@@ -56,7 +60,7 @@ export type InviteLink = {
   code: string;
   // "2026-10-28" 모양. 만료 없음이면 null
   expiresAt: string | null;
-  // 남은 사용 횟수. 무제한이면 null
+  // 남은 사용 횟수. 무제한이면 null (예전에 만든 링크)
   remainingUses: number | null;
   defaultGeneration: string;
 };
@@ -73,7 +77,8 @@ export type JoinRequest = {
 // 초대 링크 모달에서 넘겨주는 값
 export type InviteForm = {
   expiry: string;
-  usage: string;
+  // ☆ 사용 가능 횟수 (숫자, 기본 1)
+  maxUses: number;
   defaultGeneration: string;
   requireApproval: boolean;
 };
