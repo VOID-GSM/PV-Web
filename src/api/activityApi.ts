@@ -79,7 +79,8 @@ export interface ActivityCreateRequest {
   recruitMode: "FIRST_COME" | "APPROVAL";
   topicMode: "VOTE" | "ASSIGNED";
   topicOpenDaysBefore?: number;
-  discordEnabled?: boolean;
+  // 서버 필수값: 디스코드 웹훅 체크 여부를 항상 true/false로 보낸다 (생략·null이면 요청 거절)
+  discordEnabled: boolean;
 }
 // 활동 수정 (PATCH). 모두 선택 항목이고, 개설 후에는 아래 항목만 바꿀 수 있다.
 // ⚠ startDate / endDate를 보내면 서버가 400을 준다. 요일·시간도 수정할 수 없다.
