@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import Avatar from "../components/common/Avatar";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   getActivities,
@@ -1419,12 +1420,14 @@ export default function ActivityDetailPage() {
                 {members.length > 0 && (
                   <div className="flex -space-x-1.5">
                     {members.map((member) => (
-                      <div
+                                            <Avatar
                         key={member.memberId}
-                        className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-black text-[10px] font-bold text-white"
-                      >
-                        {member.name?.[0] ?? "?"}
-                      </div>
+                        // 회원 번호로 프로필 사진을 찾는다 (없으면 이름 첫 글자)
+                        memberId={member.memberId}
+                        name={member.name ?? "?"}
+                        // 겹쳐 보이게 흰 테두리 (원래 모양 그대로)
+                        className="h-6 w-6 border-2 border-white text-[10px]"
+                      />
                     ))}
                   </div>
                 )}
@@ -1544,9 +1547,12 @@ export default function ActivityDetailPage() {
                         key={member.memberId}
                         className="flex items-center gap-3 rounded-2xl bg-gray-50 p-3"
                       >
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black text-xs font-bold text-white">
-                          {member.name?.[0] ?? "?"}
-                        </div>
+                                                {/* 프로필 사진 (없으면 이름 첫 글자) */}
+                        <Avatar
+                          memberId={member.memberId}
+                          name={member.name ?? "?"}
+                          className="h-8 w-8 text-xs"
+                        />
                         <span className="min-w-0 truncate text-xs font-bold text-gray-800">
                           {member.name}
                         </span>
