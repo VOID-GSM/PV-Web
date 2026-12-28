@@ -555,6 +555,7 @@ export default function ArticleEditorPage() {
         ).slice(0, 10),
 
         author: String(response.authorId),
+        authorId: response.authorId,
 
         commentsCount: initialArticle?.commentsCount ?? 0,
 

@@ -18,7 +18,14 @@ export function getArticles(): Article[] {
     const raw = localStorage.getItem(ARTICLES_KEY);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as Article[]) : [];
+    if (!Array.isArray(parsed)) return [];
+
+    // 예전에 저장한 글은 author에 이름 대신 회원 번호가 들어 있어서 authorId로 옮겨 읽는다
+    return (parsed as Article[]).map((article) =>
+      article.authorId === undefined && /^\d+$/.test(article.author)
+        ? { ...article, authorId: Number(article.author) }
+        : article,
+    );
   } catch {
     return [];
   }

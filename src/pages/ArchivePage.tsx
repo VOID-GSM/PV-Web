@@ -109,6 +109,10 @@ export default function ArchivePage() {
   const selectedArticle =
     articles.find((article) => article.id === selectedArticleId) ?? null;
 
+  // 수정·삭제는 작성자 본인만 할 수 있다 (내 정보를 못 불러왔으면 버튼을 숨긴다)
+  const isMyArticle =
+    myMemberId !== null && selectedArticle?.authorId === myMemberId;
+
   const tagOptions: string[] = Array.from(
     new Set<string>([
       ...serverTags,
@@ -288,6 +292,7 @@ useEffect(() => {
                     10,
                   ),
                   author: post.authorName ?? "알 수 없음",
+                  authorId: post.authorId,
                   commentsCount: localArticle?.commentsCount ?? 0,
                   content: post.content,
                   feedbackOption: localArticle?.feedbackOption ?? "none",
@@ -306,6 +311,7 @@ useEffect(() => {
                   tags: summary.tags ?? localArticle?.tags ?? [],
                   date: (summary.createdAt || "").slice(0, 10),
                   author: summary.authorName ?? "알 수 없음",
+                  authorId: summary.authorId,
                   commentsCount: localArticle?.commentsCount ?? 0,
                   content: localArticle?.content ?? "",
                   feedbackOption: localArticle?.feedbackOption ?? "none",
@@ -724,27 +730,29 @@ useEffect(() => {
                   </p>
                 </div>
 
-                <div className="flex shrink-0 gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigate(
-                        `/editor?edit=${encodeURIComponent(selectedArticle.id)}`,
-                      )
-                    }
-                    className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50"
-                  >
-                    수정
-                  </button>
+                {isMyArticle && (
+                  <div className="flex shrink-0 gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(
+                          `/editor?edit=${encodeURIComponent(selectedArticle.id)}`,
+                        )
+                      }
+                      className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50"
+                    >
+                      수정
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteArticle(selectedArticle.id)}
-                    className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                  >
-                    삭제
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteArticle(selectedArticle.id)}
+                      className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                    >
+                      삭제
+                    </button>
+                  </div>
+                )}
               </div>
 
               <MarkdownPreview content={selectedArticle.content} />
