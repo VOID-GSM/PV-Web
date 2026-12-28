@@ -7,6 +7,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 // ★ 다른 화면과 같은 공통 헤더 (진짜 알림 · 새로 만들기 메뉴)
 import { Header } from "../components/layout/Header";
 import Dropdown from "../components/common/Dropdown";
+import { ArrowLeftIcon } from "../components/icons/ArrowLeftIcon";
 import MarkdownPreview from "../components/common/MarkdownPreview";
 // ★ 브라우저 alert 대신 쓸 토스트
 import Toast from "../components/common/Toast";
@@ -483,14 +484,19 @@ useEffect(() => {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-screen bg-[#f8f9fa] overflow-hidden font-pretendard">
+    <div className="flex-1 flex flex-col h-screen max-md:h-full bg-[#f8f9fa] overflow-hidden font-pretendard">
       {/* ★ 가짜 헤더 대신 공통 헤더 (진짜 알림 · 새로 만들기 메뉴) */}
       <Header
         title="정리글 아카이브"
         subtitle={`모든 정리글은 팀 전체에 공개됩니다 · 총 ${articles.length}개`}
       />
 
-      <div className="bg-white border-b border-gray-200 px-6 py-3 flex flex-wrap justify-between items-center gap-3 shrink-0">
+      {/* 좁은 화면(1280px 미만)에서는 목록과 본문을 번갈아 보여준다. 글을 읽는 동안은 필터 줄도 숨긴다 */}
+      <div
+        className={`bg-white border-b border-gray-200 px-6 py-3 flex flex-wrap justify-between items-center gap-3 shrink-0 ${
+          selectedArticle ? "max-xl:hidden" : ""
+        }`}
+      >
         <div className="flex gap-1.5 text-xs font-semibold">
           {(["all", "my", "feedback"] as const).map((tab) => (
             <button
@@ -598,8 +604,26 @@ useEffect(() => {
         </div>
       </div>
 
-      <div className="flex-1 flex overflow-hidden p-6 gap-5">
-        <div className="w-80 bg-white rounded-2xl border border-gray-200 flex flex-col shrink-0 overflow-hidden shadow-sm">
+      <div className="flex-1 flex overflow-hidden p-6 gap-5 max-xl:flex-col max-xl:overflow-y-auto max-md:p-4 max-md:gap-4">
+        {selectedArticle && (
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedArticleId(null);
+              setCommentList([]);
+            }}
+            className="flex shrink-0 items-center gap-1 self-start py-1 text-xs font-semibold text-gray-600 hover:text-black xl:hidden"
+          >
+            <ArrowLeftIcon />
+            목록으로
+          </button>
+        )}
+
+        <div
+          className={`w-80 bg-white rounded-2xl border border-gray-200 flex flex-col shrink-0 overflow-hidden shadow-sm max-xl:w-full max-xl:flex-1 ${
+            selectedArticle ? "max-xl:hidden" : ""
+          }`}
+        >
           <div className="p-4 border-b border-gray-100 flex justify-between items-center">
             <span className="text-xs font-bold text-gray-800">
               {selectedTab === "all" && "전체 정리글"}
@@ -696,7 +720,11 @@ useEffect(() => {
           </div>
         </div>
 
-        <div className="flex-1 bg-white rounded-2xl border border-gray-200 flex flex-col overflow-hidden shadow-sm">
+        <div
+          className={`flex-1 bg-white rounded-2xl border border-gray-200 flex flex-col overflow-hidden shadow-sm ${
+            selectedArticle ? "max-xl:flex-none" : "max-xl:hidden"
+          }`}
+        >
           {selectedArticle ? (
             <div className="flex-1 overflow-y-auto p-6">
               <div className="mb-5 flex items-start justify-between gap-4 border-b border-gray-100 pb-4">
@@ -775,7 +803,11 @@ useEffect(() => {
           )}
         </div>
 
-        <div className="w-80 bg-white rounded-2xl border border-gray-200 flex flex-col shrink-0 overflow-hidden shadow-sm">
+        <div
+          className={`w-80 bg-white rounded-2xl border border-gray-200 flex flex-col shrink-0 overflow-hidden shadow-sm max-xl:w-full ${
+            selectedArticle ? "" : "max-xl:hidden"
+          }`}
+        >
           <div className="p-4 border-b border-gray-100 flex justify-between items-center">
             <span className="text-xs font-bold text-gray-900">
               피드백 {commentList.length}
