@@ -83,6 +83,7 @@ export default function ArchivePage() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [myMemberId, setMyMemberId] = useState<number | null>(null);
+  const [myName, setMyName] = useState("");
 
   const [articles, setArticles] = useState<Article[]>(() => getArticles());
   const [selectedArticleId, setSelectedArticleId] = useState<string | null>(
@@ -164,7 +165,9 @@ useEffect(() => {
     let cancelled = false;
     getMyProfile()
       .then((profile) => {
-        if (!cancelled) setMyMemberId(profile.memberId);
+        if (cancelled) return;
+        setMyMemberId(profile.memberId);
+        setMyName(profile.name);
       })
       .catch((error: unknown) =>
         console.error("내 회원 정보 조회 실패:", error),
@@ -220,9 +223,14 @@ useEffect(() => {
           const localArticles = getArticles();
 
           if (!cancelled) {
-            const feedbackArticles = localArticles.filter(
-              (article) => article.feedbackOption !== "none",
-            );
+            const feedbackArticles = localArticles
+              .filter((article) => article.feedbackOption !== "none")
+              // 예전에 회원 번호로 저장된 내 글도 이름으로 보여준다
+              .map((article) =>
+                myName && article.authorId === myMemberId
+                  ? { ...article, author: myName }
+                  : article,
+              );
 
             setArticles(feedbackArticles);
             setSelectedArticleId(null);
@@ -352,6 +360,7 @@ useEffect(() => {
     selectedActivityId,
     selectedTag,
     myMemberId,
+    myName,
     dateFilterMode,
     dateFrom,
     dateTo,
