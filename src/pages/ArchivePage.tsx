@@ -23,7 +23,12 @@ import {
 } from "../api/postApi";
 import { createComment, getComments } from "../api/commentApi";
 // ☆ 진짜 활동 목록
-import { getActivities, type ActivitySummary } from "../api/activityApi";
+import {
+  getActivities,
+  getActivitySessions,
+  type ActivitySession,
+  type ActivitySummary,
+} from "../api/activityApi";
 import { getMyProfile } from "../apis/members";
 
 interface Comment {
@@ -275,6 +280,36 @@ useEffect(() => {
             localArticles.map((article) => [article.id, article]),
           );
 
+          // 같은 활동의 회차 목록은 한 번만 불러온다
+          const sessionsByActivity = new Map<
+            number,
+            Promise<ActivitySession[]>
+          >();
+
+          // sessionId는 회차의 DB 번호라서, 회차 목록에서 실제 회차(sessionNo)를 찾아 보여준다
+          const getRoundLabel = async (
+            activityId?: number,
+            sessionId?: number,
+          ) => {
+            if (!activityId || !sessionId) return "회차 미지정";
+
+            let request = sessionsByActivity.get(activityId);
+            if (!request) {
+              request = getActivitySessions(activityId).catch(
+                (error: unknown) => {
+                  console.error("활동 회차 조회 실패:", error);
+                  return [];
+                },
+              );
+              sessionsByActivity.set(activityId, request);
+            }
+
+            const sessionNo = (await request).find(
+              (session) => session.id === sessionId,
+            )?.sessionNo;
+            return sessionNo ? `${sessionNo}회차` : "회차 정보 없음";
+          };
+
           loaded = await Promise.all(
             summaries.map(async (summary): Promise<Article> => {
               const localArticle = localMap.get(String(summary.id));
@@ -289,9 +324,7 @@ useEffect(() => {
                   activity: post.activityId
                     ? String(post.activityId)
                     : "활동 미지정",
-                  round: post.sessionId
-                    ? `${post.sessionId}회차`
-                    : "회차 미지정",
+                  round: await getRoundLabel(post.activityId, post.sessionId),
                   tags: Array.isArray(post.tags)
                     ? post.tags
                     : (summary.tags ?? localArticle?.tags ?? []),
@@ -313,9 +346,10 @@ useEffect(() => {
                   activity: summary.activityId
                     ? String(summary.activityId)
                     : "활동 미지정",
-                  round: summary.sessionId
-                    ? `${summary.sessionId}회차`
-                    : "회차 미지정",
+                  round: await getRoundLabel(
+                    summary.activityId,
+                    summary.sessionId,
+                  ),
                   tags: summary.tags ?? localArticle?.tags ?? [],
                   date: (summary.createdAt || "").slice(0, 10),
                   author: summary.authorName ?? "알 수 없음",
