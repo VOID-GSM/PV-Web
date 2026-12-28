@@ -24,7 +24,12 @@ import {
 } from "../api/postApi";
 import { createComment, getComments } from "../api/commentApi";
 // ☆ 진짜 활동 목록
-import { getActivities, type ActivitySummary } from "../api/activityApi";
+import {
+  getActivities,
+  getActivitySessions,
+  type ActivitySession,
+  type ActivitySummary,
+} from "../api/activityApi";
 import { getMyProfile } from "../apis/members";
 
 interface Comment {
@@ -84,6 +89,7 @@ export default function ArchivePage() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [myMemberId, setMyMemberId] = useState<number | null>(null);
+  const [myName, setMyName] = useState("");
 
   const [articles, setArticles] = useState<Article[]>(() => getArticles());
   const [selectedArticleId, setSelectedArticleId] = useState<string | null>(
@@ -109,6 +115,10 @@ export default function ArchivePage() {
 
   const selectedArticle =
     articles.find((article) => article.id === selectedArticleId) ?? null;
+
+  // 수정·삭제는 작성자 본인만 할 수 있다 (내 정보를 못 불러왔으면 버튼을 숨긴다)
+  const isMyArticle =
+    myMemberId !== null && selectedArticle?.authorId === myMemberId;
 
   const tagOptions: string[] = Array.from(
     new Set<string>([
@@ -161,7 +171,9 @@ useEffect(() => {
     let cancelled = false;
     getMyProfile()
       .then((profile) => {
-        if (!cancelled) setMyMemberId(profile.memberId);
+        if (cancelled) return;
+        setMyMemberId(profile.memberId);
+        setMyName(profile.name);
       })
       .catch((error: unknown) =>
         console.error("내 회원 정보 조회 실패:", error),
@@ -217,9 +229,14 @@ useEffect(() => {
           const localArticles = getArticles();
 
           if (!cancelled) {
-            const feedbackArticles = localArticles.filter(
-              (article) => article.feedbackOption !== "none",
-            );
+            const feedbackArticles = localArticles
+              .filter((article) => article.feedbackOption !== "none")
+              // 예전에 회원 번호로 저장된 내 글도 이름으로 보여준다
+              .map((article) =>
+                myName && article.authorId === myMemberId
+                  ? { ...article, author: myName }
+                  : article,
+              );
 
             setArticles(feedbackArticles);
             setSelectedArticleId(null);
@@ -264,6 +281,36 @@ useEffect(() => {
             localArticles.map((article) => [article.id, article]),
           );
 
+          // 같은 활동의 회차 목록은 한 번만 불러온다
+          const sessionsByActivity = new Map<
+            number,
+            Promise<ActivitySession[]>
+          >();
+
+          // sessionId는 회차의 DB 번호라서, 회차 목록에서 실제 회차(sessionNo)를 찾아 보여준다
+          const getRoundLabel = async (
+            activityId?: number,
+            sessionId?: number,
+          ) => {
+            if (!activityId || !sessionId) return "회차 미지정";
+
+            let request = sessionsByActivity.get(activityId);
+            if (!request) {
+              request = getActivitySessions(activityId).catch(
+                (error: unknown) => {
+                  console.error("활동 회차 조회 실패:", error);
+                  return [];
+                },
+              );
+              sessionsByActivity.set(activityId, request);
+            }
+
+            const sessionNo = (await request).find(
+              (session) => session.id === sessionId,
+            )?.sessionNo;
+            return sessionNo ? `${sessionNo}회차` : "회차 정보 없음";
+          };
+
           loaded = await Promise.all(
             summaries.map(async (summary): Promise<Article> => {
               const localArticle = localMap.get(String(summary.id));
@@ -278,9 +325,7 @@ useEffect(() => {
                   activity: post.activityId
                     ? String(post.activityId)
                     : "활동 미지정",
-                  round: post.sessionId
-                    ? `${post.sessionId}회차`
-                    : "회차 미지정",
+                  round: await getRoundLabel(post.activityId, post.sessionId),
                   tags: Array.isArray(post.tags)
                     ? post.tags
                     : (summary.tags ?? localArticle?.tags ?? []),
@@ -289,6 +334,7 @@ useEffect(() => {
                     10,
                   ),
                   author: post.authorName ?? "알 수 없음",
+                  authorId: post.authorId,
                   commentsCount: localArticle?.commentsCount ?? 0,
                   content: post.content,
                   feedbackOption: localArticle?.feedbackOption ?? "none",
@@ -301,12 +347,14 @@ useEffect(() => {
                   activity: summary.activityId
                     ? String(summary.activityId)
                     : "활동 미지정",
-                  round: summary.sessionId
-                    ? `${summary.sessionId}회차`
-                    : "회차 미지정",
+                  round: await getRoundLabel(
+                    summary.activityId,
+                    summary.sessionId,
+                  ),
                   tags: summary.tags ?? localArticle?.tags ?? [],
                   date: (summary.createdAt || "").slice(0, 10),
                   author: summary.authorName ?? "알 수 없음",
+                  authorId: summary.authorId,
                   commentsCount: localArticle?.commentsCount ?? 0,
                   content: localArticle?.content ?? "",
                   feedbackOption: localArticle?.feedbackOption ?? "none",
@@ -347,6 +395,7 @@ useEffect(() => {
     selectedActivityId,
     selectedTag,
     myMemberId,
+    myName,
     dateFilterMode,
     dateFrom,
     dateTo,
@@ -752,27 +801,29 @@ useEffect(() => {
                   </p>
                 </div>
 
-                <div className="flex shrink-0 gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigate(
-                        `/editor?edit=${encodeURIComponent(selectedArticle.id)}`,
-                      )
-                    }
-                    className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50"
-                  >
-                    수정
-                  </button>
+                {isMyArticle && (
+                  <div className="flex shrink-0 gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate(
+                          `/editor?edit=${encodeURIComponent(selectedArticle.id)}`,
+                        )
+                      }
+                      className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-600 hover:bg-gray-50"
+                    >
+                      수정
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteArticle(selectedArticle.id)}
-                    className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                  >
-                    삭제
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteArticle(selectedArticle.id)}
+                      className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-semibold text-gray-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                    >
+                      삭제
+                    </button>
+                  </div>
+                )}
               </div>
 
               <MarkdownPreview content={selectedArticle.content} />

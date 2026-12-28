@@ -30,6 +30,8 @@ import { createFeedbackRequest } from "../api/commentApi";
 
 import { getMembers, type Member } from "../apis/members";
 
+import { useMyName } from "../hooks/useMyName";
+
 import {
   getActivities,
   getActivitySessions,
@@ -40,6 +42,8 @@ const defaultRoundOptions = ["회차 선택", "1회차", "2회차", "3회차", "
 
 export default function ArticleEditorPage() {
   const navigate = useNavigate();
+
+  const { myName } = useMyName();
 
   const imageInputRef = useRef<HTMLInputElement>(null);
 
@@ -554,7 +558,8 @@ export default function ArticleEditorPage() {
           response.createdAt || new Date().toLocaleDateString("sv-SE")
         ).slice(0, 10),
 
-        author: String(response.authorId),
+        author: response.authorName ?? (myName || "알 수 없음"),
+        authorId: response.authorId,
 
         commentsCount: initialArticle?.commentsCount ?? 0,
 

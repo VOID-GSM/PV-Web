@@ -929,6 +929,12 @@ export default function ActivityDetailPage() {
 
         if (cancelled) return;
 
+        // 서버가 준 이름 → 참여자 목록의 이름 순서로 작성자 실명을 찾는다
+        const getAuthorName = (authorId: number, authorName: string | null) =>
+          authorName ??
+          apiMembers.find((member) => member.memberId === authorId)?.name ??
+          "알 수 없음";
+
         const mappedPosts = await Promise.all(
           postSummaries.content.map(async (summary) => {
             try {
@@ -940,7 +946,7 @@ export default function ActivityDetailPage() {
               return {
                 id: String(post.id),
                 session: `회차 ${sessionNo ?? ""}`,
-                author: String(post.authorId),
+                author: getAuthorName(post.authorId, post.authorName),
                 date: (post.createdAt || "").slice(0, 10),
                 title: post.title,
                 content: post.content,
@@ -950,7 +956,7 @@ export default function ActivityDetailPage() {
               return {
                 id: String(summary.id),
                 session: "회차 미지정",
-                author: String(summary.authorId),
+                author: getAuthorName(summary.authorId, summary.authorName),
                 date: (summary.createdAt || "").slice(0, 10),
                 title: summary.title,
                 content: "",
@@ -1234,7 +1240,7 @@ export default function ActivityDetailPage() {
                   ...article.feedbacks,
                   {
                     id: String(comment.id),
-                    author: `회원 ${comment.authorId}`,
+                    author: comment.authorName ?? me?.name ?? "알 수 없음",
                     text: comment.content,
                     date: (comment.createdAt || "")
                       .slice(0, 16)
@@ -2393,7 +2399,7 @@ export default function ActivityDetailPage() {
               {
                 id: String(post.id),
                 session: session?.sessionNum ?? "회차 미지정",
-                author: String(post.authorId),
+                author: post.authorName ?? me?.name ?? "알 수 없음",
                 date: (
                   post.createdAt || new Date().toLocaleDateString("sv-SE")
                 ).slice(0, 10),
